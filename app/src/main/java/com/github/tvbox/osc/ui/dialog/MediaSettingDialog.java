@@ -76,6 +76,9 @@ public class MediaSettingDialog extends BaseDialog {
                 case VodPlayerPreferred:
                     HawkUtils.nextVodPlayerPreferred();
                     break;
+                case LivePlayerPreferred:
+                    HawkUtils.nextLivePlayerPreferred();
+                    break;
             }
             contentAdapter.refreshNotifyItemChanged(i);
         });
@@ -156,9 +159,16 @@ public class MediaSettingDialog extends BaseDialog {
                     tvContent.setText(HawkUtils.getExoRendererModeDesc());
                     break;
                 case VodPlayerPreferred:
-                    tvContent.setText(HawkUtils.getVodPlayerPreferredDesc());
+                    setPlayerPreferredText(tvContent, HawkUtils.getVodPlayerPreferredConfigurationFile());
+                    break;
+                case LivePlayerPreferred:
+                    setPlayerPreferredText(tvContent, HawkUtils.getLivePlayerPreferredConfigurationFile());
                     break;
             }
+        }
+
+        private static void setPlayerPreferredText(TextView view, boolean preferConfiguration) {
+            view.setText(preferConfiguration ? R.string.player_preferred_config_address : R.string.player_preferred_app_settings);
         }
     }
 
@@ -189,6 +199,6 @@ public class MediaSettingDialog extends BaseDialog {
 
     //数据枚举
     public enum MediaSettingEnum {
-        IjkMediaCodecMode, IjkCache, ExoRenderer, ExoRendererMode,VodPlayerPreferred
+        IjkMediaCodecMode, IjkCache, ExoRenderer, ExoRendererMode, VodPlayerPreferred, LivePlayerPreferred
     }
 }

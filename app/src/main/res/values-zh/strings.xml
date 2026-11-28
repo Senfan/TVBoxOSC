@@ -200,6 +200,7 @@
 
     <string-array name="media_content_General" >
         <item>点播播放器首选</item>
+        <item>直播播放器首选</item>
     </string-array>
     <string-array name="media_content_IjkPlayer">
         <item>解码模式</item>
@@ -222,8 +223,6 @@
         <item>不允许使用扩展渲染器</item>
     </string-array>
 
-    <string-array name="media_content_General_VodPlayerPreferred">
-        <item>首选配置地址</item>
-        <item>首选设置配置</item>
-    </string-array>
+    <string name="player_preferred_config_address">首选配置地址</string>
+    <string name="player_preferred_app_settings">首选应用设置</string>
 </resources>

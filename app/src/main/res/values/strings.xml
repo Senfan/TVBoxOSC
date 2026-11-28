@@ -222,6 +222,7 @@
     <!--    用于解释怎么处理数据  -->
     <string-array name="media_content_tag_General">
         <item>VodPlayerPreferred</item>
+        <item>LivePlayerPreferred</item>
     </string-array>
 
     <string-array name="media_content_tag_ExoPlayer">
@@ -236,8 +237,8 @@
 
     <!--    用于展示名称-->
     <string-array name="media_content_General">
-        <item>VodPlayerPreferred</item>
-        <!--        用于强制使用设置中的配置 比如设置 首选设置配置 ,首选配置文件 优先单独设置的就不管-->
+        <item>VOD Default Player Source</item>
+        <item>Live Default Player Source</item>
     </string-array>
 
 
@@ -264,10 +265,8 @@
         <item>extended renderers are not allowed</item>
     </string-array>
 
-    <string-array name="media_content_General_VodPlayerPreferred">
-        <item>Prefer configuration address</item>
-        <item>Prefer setting configuration</item>
-    </string-array>
+    <string name="player_preferred_config_address">Prefer configuration address</string>
+    <string name="player_preferred_app_settings">Prefer app settings</string>
 
     <!-- 结束 视频设置 相关配置 -->
 

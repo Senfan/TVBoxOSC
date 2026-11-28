@@ -5,6 +5,7 @@ import androidx.exifinterface.media.ExifInterface;
 
 import com.github.tvbox.osc.api.ApiConfig;
 import com.github.tvbox.osc.util.HawkConfig;
+import com.github.tvbox.osc.util.HawkUtils;
 import com.github.tvbox.osc.util.PlayerHelper;
 import com.orhanobut.hawk.Hawk;
 
@@ -22,8 +23,11 @@ public class LivePlayerManager {
 
     public void init(VideoView videoView) {
         try {
-            int playerType = Hawk.get(HawkConfig.LIVE_PLAYER_TYPE, -1);
-            if (playerType == -1) playerType = Hawk.get(HawkConfig.PLAY_TYPE, 0);
+            int playerType = Hawk.get(HawkConfig.PLAY_TYPE, 0);
+            if (HawkUtils.getLivePlayerPreferredConfigurationFile()) {
+                int configuredPlayerType = Hawk.get(HawkConfig.LIVE_PLAYER_TYPE, -1);
+                if (configuredPlayerType != -1) playerType = configuredPlayerType;
+            }
             defaultPlayerConfig.put("pl", playerType);
             defaultPlayerConfig.put("ijk", Hawk.get(HawkConfig.IJK_CODEC, "软解码"));
             defaultPlayerConfig.put("pr", Hawk.get(HawkConfig.PLAY_RENDER, 0));

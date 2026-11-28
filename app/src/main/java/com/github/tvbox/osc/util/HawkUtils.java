@@ -194,29 +194,32 @@ public class HawkUtils {
         return array[getExoRendererMode()];
     }
 
-    // Vod 播放器首选
-    public static int getVodPlayerPreferred() {
-        return Hawk.get(HawkConfig.VOD_PLAYER_PREFERRED, 0);
-    }
+    // 播放器首选来源
+    private static final int PLAYER_SOURCE_CONFIGURATION = 0;
+    private static final int PLAYER_SOURCE_APP_SETTINGS = 1;
 
     public static void nextVodPlayerPreferred() {
-        int index = getVodPlayerPreferred();
-        App app = App.getInstance();
-        String[] array = app.getResources().getStringArray(R.array.media_content_General_VodPlayerPreferred);
-        index++;
-        index %= array.length;
-        Hawk.put(HawkConfig.VOD_PLAYER_PREFERRED, index);
+        nextPlayerPreferred(HawkConfig.VOD_PLAYER_PREFERRED);
+    }
+
+    public static void nextLivePlayerPreferred() {
+        nextPlayerPreferred(HawkConfig.LIVE_PLAYER_PREFERRED);
     }
 
     public static boolean getVodPlayerPreferredConfigurationFile() {
-        int i = getVodPlayerPreferred();
-        return i == 0;
+        return isPlayerPreferredConfigurationFile(HawkConfig.VOD_PLAYER_PREFERRED);
     }
 
-    public static String getVodPlayerPreferredDesc() {
-        App app = App.getInstance();
-        String[] array = app.getResources().getStringArray(R.array.media_content_General_VodPlayerPreferred);
-        return array[getVodPlayerPreferred()];
+    public static boolean getLivePlayerPreferredConfigurationFile() {
+        return isPlayerPreferredConfigurationFile(HawkConfig.LIVE_PLAYER_PREFERRED);
+    }
+
+    private static boolean isPlayerPreferredConfigurationFile(String key) {
+        return Hawk.get(key, PLAYER_SOURCE_CONFIGURATION) == PLAYER_SOURCE_CONFIGURATION;
+    }
+
+    private static void nextPlayerPreferred(String key) {
+        Hawk.put(key, isPlayerPreferredConfigurationFile(key) ? PLAYER_SOURCE_APP_SETTINGS : PLAYER_SOURCE_CONFIGURATION);
     }
 
     public static String getLastLiveChannelGroup() {
