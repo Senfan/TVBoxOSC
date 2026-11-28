@@ -1635,16 +1635,15 @@ public class VodController extends BaseController {
         return false;
     }
 
-    public void updateDanmuBtn(){
-        if(hasDanmu){
-            mDanmuSetting.setVisibility(VISIBLE);
-        }else{
-            mDanmuSetting.setVisibility(GONE);
-        }
+    public void updateDanmuBtn() {
+        boolean inPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+                && mActivity.isInPictureInPictureMode();
+        mDanmuSetting.setVisibility(hasDanmu && isBottomVisible() && !inPip ? VISIBLE : GONE);
     }
 
-    public void setHasDanmu(boolean hasDanmu){
+    public void setHasDanmu(boolean hasDanmu) {
         this.hasDanmu = hasDanmu;
+        updateDanmuBtn();
     }
 
     public void evaluateScript(SourceBean sourceBean,String url, WebView web_view, XWalkView xWalk_view){

@@ -1,22 +1,22 @@
 package com.github.tvbox.osc.player;
 
 import android.content.Context;
+import android.os.Looper;
 import android.util.AttributeSet;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.github.tvbox.osc.base.App;
+import com.github.tvbox.osc.player.danmu.DanmuSessionController;
 
-import master.flame.danmaku.controller.DrawHandler;
-import master.flame.danmaku.danmaku.model.BaseDanmaku;
-import master.flame.danmaku.danmaku.model.DanmakuTimer;
-import master.flame.danmaku.ui.widget.DanmakuView;
+import xyz.doikki.videoplayer.exo.ExoMediaPlayer;
 import xyz.doikki.videoplayer.player.AbstractPlayer;
 import xyz.doikki.videoplayer.player.VideoView;
 
-public class MyVideoView extends VideoView implements DrawHandler.Callback {
-    private DanmakuView danmuView;
+public class MyVideoView extends VideoView {
+    private DanmuSessionController danmuSession;
+    private long mediaGeneration;
 
     public MyVideoView(@NonNull Context context) {
         super(context, null);
@@ -34,78 +34,63 @@ public class MyVideoView extends VideoView implements DrawHandler.Callback {
         return mMediaPlayer;
     }
 
+    public boolean isPlaybackAdvancing() {
+        // Exo's legacy isPlaying() also returns true while waiting for data.
+        if (mMediaPlayer instanceof ExoMediaPlayer) {
+            return ((ExoMediaPlayer) mMediaPlayer).isPlaybackAdvancing();
+        }
+        return isPlaying();
+    }
+
     public int[] getVideoSize(){
         return mVideoSize;
     }
 
-    @Override
-    public void seekTo(long pos) {
-        super.seekTo(pos);
-        if (haveDanmu()) danmuView.seekTo(pos);
+    public void setDanmuSession(@Nullable DanmuSessionController session) {
+        danmuSession = session;
     }
 
     @Override
-    public void resume() {
-        super.resume();
-        if (haveDanmu()) danmuView.resume();
-    }
-
-    @Override
-    public void start() {
-        super.start();
-        if (haveDanmu()) danmuView.resume();
-    }
-
-    @Override
-    public void pause() {
-        super.pause();
-        if (haveDanmu()) danmuView.pause();
-    }
-
-    @Override
-    public void stopPlay() {
-        super.stopPlay();
-        if (haveDanmu()) danmuView.stop();
-    }
-
-    @Override
-    public void release() {
-        super.release();
-        if (haveDanmu()) danmuView.release();
-    }
-
-    private boolean haveDanmu() {
-        return danmuView != null && danmuView.isPrepared();
-    }
-
-    public void setDanmuView(DanmakuView view) {
-        view.setCallback(this);
-        danmuView = view;
-    }
-    public DanmakuView getDanmuView() {
-        return danmuView;
-    }
-
-    @Override
-    public void prepared() {
-        App.post(() -> {
-            if (danmuView == null) return;
-            if (isPlaying() && danmuView.isPrepared()) danmuView.start(getCurrentPosition());
+    protected void setPlayState(int playState) {
+        long generation = mediaGeneration;
+        super.setPlayState(playState);
+        // The video controller can synchronously retry or advance before super returns.
+        notifyDanmu(generation, session -> {
+            if (playState == getCurrentPlayState()) session.onVideoStateChanged();
         });
     }
 
     @Override
-    public void updateTimer(DanmakuTimer timer) {
-
+    public void seekTo(long pos) {
+        boolean accepted = isInPlaybackState();
+        long generation = mediaGeneration;
+        super.seekTo(pos);
+        if (accepted) notifyDanmu(generation, session -> session.onVideoSeek(pos));
     }
 
     @Override
-    public void danmakuShown(BaseDanmaku danmaku) {
-
+    public void stopPlay() {
+        notifyDanmu(++mediaGeneration, DanmuSessionController::onVideoReset);
+        super.stopPlay();
     }
 
     @Override
-    public void drawingFinished() {
+    public void release() {
+        notifyDanmu(++mediaGeneration, DanmuSessionController::onVideoReset);
+        super.release();
+    }
 
+    private void notifyDanmu(long generation, DanmuAction action) {
+        DanmuSessionController session = danmuSession;
+        if (session == null || generation != mediaGeneration) return;
+        Runnable notify = () -> {
+            if (danmuSession == session && generation == mediaGeneration) action.run(session);
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) notify.run();
+        else App.post(notify);
+    }
+
+    private interface DanmuAction {
+        void run(DanmuSessionController session);
     }
 }

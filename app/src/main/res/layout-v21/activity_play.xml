@@ -10,11 +10,10 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <master.flame.danmaku.ui.widget.DanmakuView
-        android:id="@+id/danmaku"
+    <FrameLayout
+        android:id="@+id/danmaku_container"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone" />
+        android:layout_height="match_parent" />
 
     <ProgressBar
         android:id="@+id/play_loading"

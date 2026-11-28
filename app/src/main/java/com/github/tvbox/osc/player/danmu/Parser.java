@@ -32,10 +32,18 @@ public class Parser extends BaseDanmakuParser {
     private int index;
 
     public Parser(String path) {
-        this.danmu = Danmu.fromXml(getContent(path));
+        this(Danmu.fromXml(getContent(path)));
     }
 
-    private String getContent(String path) {
+    private Parser(Danmu danmu) {
+        this.danmu = danmu;
+    }
+
+    public static Parser fromContent(String content) {
+        return new Parser(Danmu.fromXml(content));
+    }
+
+    private static String getContent(String path) {
         if (path.startsWith("file")) return FileUtils.read(path);
         if (path.startsWith("http")) {
             try {

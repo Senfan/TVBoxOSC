@@ -22,17 +22,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
-import master.flame.danmaku.ui.widget.DanmakuView;
-
 public class DanmuSettingDialog extends BaseDialog {
 
-    private DanmakuView danmakuView;
-
-    public DanmuSettingDialog(@NonNull @NotNull Context context, DanmakuView danmakuView) {
+    public DanmuSettingDialog(@NonNull @NotNull Context context) {
         super(context);
         setContentView(R.layout.dialog_danmu_setting);
-
-        this.danmakuView = danmakuView;
 
         initOnOff();
         initColor();
@@ -43,7 +37,7 @@ public class DanmuSettingDialog extends BaseDialog {
     }
 
     private void initOnOff(){
-        Boolean defaultVal = danmakuView.isShown();
+        boolean defaultVal = HawkUtils.getDanmuOpen();
         ArrayList<Boolean> players = new ArrayList<>();
         players.add(true);
         players.add(false);
@@ -51,11 +45,9 @@ public class DanmuSettingDialog extends BaseDialog {
         setAdapter(R.id.trv_onoff,new ButtonAdapter.SelectDialogInterface<Boolean>() {
             @Override
             public void click(Boolean value, int pos) {
-                if(value){
-                    danmakuView.show();
-                }else{
-                    danmakuView.hide();
-                }
+                if (value == HawkUtils.getDanmuOpen()) return;
+                HawkUtils.setDanmuOpen(value);
+                EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_SET_DANMU_SETTINGS, false));
             }
             @Override
             public String getDisplay(Boolean val) {

@@ -67,7 +67,7 @@ import xyz.doikki.videoplayer.player.AndroidMediaPlayer;
 import com.github.tvbox.osc.player.TrackInfo;
 import com.github.tvbox.osc.player.TrackInfoBean;
 import com.github.tvbox.osc.player.controller.VodController;
-import com.github.tvbox.osc.player.danmu.Parser;
+import com.github.tvbox.osc.player.danmu.DanmuSessionController;
 import com.github.tvbox.osc.player.thirdparty.Kodi;
 import com.github.tvbox.osc.player.thirdparty.MXPlayer;
 import com.github.tvbox.osc.player.thirdparty.ReexPlayer;
@@ -135,10 +135,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import master.flame.danmaku.danmaku.model.BaseDanmaku;
-import master.flame.danmaku.danmaku.model.IDisplayer;
-import master.flame.danmaku.danmaku.model.android.DanmakuContext;
-import master.flame.danmaku.ui.widget.DanmakuView;
 import me.jessyan.autosize.AutoSize;
 import tv.danmaku.ijk.media.player.IMediaPlayer;
 import tv.danmaku.ijk.media.player.IjkTimedText;
@@ -164,10 +160,7 @@ public class PlayActivity extends BaseActivity {
     public static final int BROADCAST_ACTION_PLAYPAUSE = 1;
     public static final int BROADCAST_ACTION_NEXT = 2;
 
-    ExecutorService executorService;
-    private DanmakuView mDanmuView;
-    private DanmakuContext mDanmakuContext;
-    private String danmuText;
+    private DanmuSessionController danmuSession;
 
     @Override
     protected int getLayoutResID() {
@@ -179,8 +172,8 @@ public class PlayActivity extends BaseActivity {
         if (event.type == RefreshEvent.TYPE_SUBTITLE_SIZE_CHANGE) {
             mController.mSubtitleView.setTextSize((int) event.obj);
         }
-        if (event.type == RefreshEvent.TYPE_SET_DANMU_SETTINGS) {
-            setDanmuViewSettings((Boolean) event.obj);
+        if (event.type == RefreshEvent.TYPE_SET_DANMU_SETTINGS && danmuSession != null) {
+            danmuSession.onSettingsChanged(Boolean.TRUE.equals(event.obj));
         }
     }
 
@@ -188,44 +181,11 @@ public class PlayActivity extends BaseActivity {
     protected void init() {
         EventBus.getDefault().register(this);
         initView();
+        danmuSession = new DanmuSessionController(findViewById(R.id.danmaku_container),
+                mVideoView, mController::setHasDanmu);
+        danmuSession.setPictureInPicture(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode());
         initViewModel();
         initData();
-        initDanmuView();
-    }
-    private void initDanmuView() {
-        mDanmuView  = findViewById(R.id.danmaku);
-        mDanmakuContext = DanmakuContext.create();
-        mVideoView.setDanmuView(mDanmuView);
-    }
-
-    private void setDanmuViewSettings(boolean reload) {
-        float speed = HawkUtils.getDanmuSpeed();
-        float alpha = HawkUtils.getDanmuAlpha();
-        float sizeScale = HawkUtils.getDanmuSizeScale();
-        int maxLine = HawkUtils.getDanmuMaxLine();
-        HashMap<Integer, Integer> maxLines = new HashMap<>();
-        maxLines.put(BaseDanmaku.TYPE_FIX_TOP, maxLine);
-        maxLines.put(BaseDanmaku.TYPE_SCROLL_RL, maxLine);
-        maxLines.put(BaseDanmaku.TYPE_SCROLL_LR, maxLine);
-        maxLines.put(BaseDanmaku.TYPE_FIX_BOTTOM, maxLine);
-        mDanmakuContext.setMaximumLines(maxLines).setScrollSpeedFactor(speed).setDanmakuTransparency(alpha).setScaleTextSize(sizeScale);
-        mDanmakuContext.setDanmakuStyle(IDisplayer.DANMAKU_STYLE_STROKEN, 3).setDanmakuMargin(8);
-        if (reload){
-            if (executorService != null){
-                executorService.shutdownNow();
-                executorService = null;
-            }
-            executorService = Executors.newSingleThreadExecutor();
-            executorService.execute(() -> {
-                mDanmuView.release();
-                mDanmuView.prepare(new Parser(danmuText), mDanmakuContext);
-                App.post(()->{
-                    if(mVideoView!=null && mVideoView.isPlaying()){
-                        mDanmuView.seekTo(mVideoView.getCurrentPosition());
-                    }
-                });
-            });
-        }
     }
     private void initView() {
 
@@ -286,7 +246,7 @@ public class PlayActivity extends BaseActivity {
 
             @Override
             public void showDanmuSetting() {
-                DanmuSettingDialog dialog = new DanmuSettingDialog(PlayActivity.this, mDanmuView);
+                DanmuSettingDialog dialog = new DanmuSettingDialog(PlayActivity.this);
                 dialog.show();
             }
 
@@ -1009,7 +969,6 @@ public class PlayActivity extends BaseActivity {
                     }
                     String flag = info.optString("flag");
                     String url = info.getString("url");
-                    String danmaku = info.optString("danmaku");
                     HashMap<String, String> headers = null;
                     webUserAgent = null;
                     webHeaderMap = null;
@@ -1042,7 +1001,7 @@ public class PlayActivity extends BaseActivity {
                         mController.showParse(false);
                         playUrl(playUrl + url, headers);
                     }
-                    checkDanmu(danmaku);
+                    if (danmuSession != null) danmuSession.acceptPlayResult(info);
                 } catch (Throwable th) {
                     errorWithRetry("获取播放信息错误", true);
                 }
@@ -1051,19 +1010,6 @@ public class PlayActivity extends BaseActivity {
             }
         }
     };
-
-    private void checkDanmu(String danmu) {
-        danmuText = danmu;
-        mDanmuView.release();
-        mDanmuView.setVisibility(TextUtils.isEmpty(danmuText) || !HawkUtils.getDanmuOpen() ? View.GONE : View.VISIBLE);
-        if (TextUtils.isEmpty(danmuText)
-                || !HawkUtils.getDanmuOpen()
-                || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode())) return;
-        if (!danmuText.isEmpty()) {
-            mController.setHasDanmu(true);
-            setDanmuViewSettings(true);
-        }
-    }
 
     private void initData() {
         Intent intent = getIntent();
@@ -1283,15 +1229,17 @@ public class PlayActivity extends BaseActivity {
             unregisterReceiver(pipActionReceiver);
             pipActionReceiver = null;
         }
+        if (danmuSession != null) danmuSession.setPictureInPicture(isInPictureInPictureMode);
+        if (mController != null) mController.updateDanmuBtn();
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
         EventBus.getDefault().unregister(this);
-        if(executorService!=null){
-            executorService.shutdownNow();
-            executorService = null;
+        if (danmuSession != null) {
+            danmuSession.dispose();
+            danmuSession = null;
         }
         //手动注销
         sourceViewModel.playResult.removeObserver(mObserverPlayResult);
@@ -1403,6 +1351,9 @@ public class PlayActivity extends BaseActivity {
 
     public void play(boolean reset) {
         VodInfo.VodSeries vs = mVodInfo.seriesMap.get(mVodInfo.playFlag).get(mVodInfo.getplayIndex());
+        if (danmuSession != null) {
+            danmuSession.selectEpisode(sourceKey, mVodInfo.id, mVodInfo.playFlag, mVodInfo.getplayIndex(), vs.url);
+        }
         EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_REFRESH, mVodInfo.getplayIndex()));
         EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_REFRESH_NOTIFY, mVodInfo.name + "&&" + vs.name));
         String playTitleInfo = mVodInfo.name + " : " + vs.name;
@@ -1472,6 +1423,7 @@ public class PlayActivity extends BaseActivity {
             mController.showParse(false);
             return;
         }
+        if (danmuSession != null) danmuSession.expectPlayResult(progressKey, subtitleCacheKey);
         sourceViewModel.getPlay(sourceKey, mVodInfo.playFlag, progressKey, vs.url, subtitleCacheKey);
     }
 

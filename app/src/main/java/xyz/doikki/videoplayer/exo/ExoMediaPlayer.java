@@ -177,6 +177,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
     }
 
+    public boolean isPlaybackAdvancing() {
+        return mMediaPlayer != null && mMediaPlayer.isPlaying();
+    }
+
     @Override
     public void seekTo(long time) {
         if (mMediaPlayer == null)
